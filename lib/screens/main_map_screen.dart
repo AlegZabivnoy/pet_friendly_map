@@ -36,6 +36,7 @@ class MainMapScreen extends StatefulWidget {
 }
 
 class _MainMapScreenState extends State<MainMapScreen> with TickerProviderStateMixin {
+  static const _mapTilerKey = String.fromEnvironment('MAPTILER_KEY');
   final MapController _mapController = MapController();
   final DraggableScrollableController _sheetController = DraggableScrollableController();
 
@@ -233,10 +234,9 @@ class _MainMapScreenState extends State<MainMapScreen> with TickerProviderStateM
             children: [
               TileLayer(
                 urlTemplate: isDark
-                    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-                    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                subdomains: const ['a', 'b', 'c', 'd'],
-                userAgentPackageName: 'com.example.dog_friendly_map',
+                    ? 'https://api.maptiler.com/maps/streets-v2-dark/{z}/{x}/{y}.png?key=$_mapTilerKey'
+                    : 'https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=$_mapTilerKey',
+                userAgentPackageName: 'com.example.pet_friendly_map',
               ),
               if (_currentUserLocation != null)
                 MarkerLayer(

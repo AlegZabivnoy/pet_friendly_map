@@ -130,6 +130,30 @@ app.delete('/api/pets/:id', authenticateToken, async (req, res) => {
     }
 });
 
+app.get('/api/places', async (req, res) => {
+    const { category } = req.query;
+    const params = [];
+    let sql = `
+        SELECT id::text AS id, name, description, category,
+               latitude, longitude, image_url, rating::float AS rating,
+               max_dog_size, indoor_allowed, terrace_allowed, water_bowl
+        FROM places`;
+
+    if (category) {
+        params.push(category);
+        sql += ' WHERE category = $1';
+    }
+    sql += ' ORDER BY name';
+
+    try {
+        const result = await pool.query(sql, params);
+        res.json(result.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Ошибка сервера' });
+    }
+});
+
 const PORT = process.env.PORT || 3000;
 
 if (require.main === module) {

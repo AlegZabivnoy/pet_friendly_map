@@ -2,16 +2,16 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/place_model.dart';
 import '../data/mock_places.dart';
+import 'api_service.dart';
 
 class PlaceService {
-  // Вставьте сюда вашу ссылку из Google Apps Script (/exec на конце)
-  static const String _url = 'https://script.google.com/macros/s/AKfycbybL1xyzDHL6bIS_EABZXOzl4dlxWE1uGRPxgCeEQ22U_J5RtU3fKMTQ-k33K4RIpwd/exec';
+  static String get _url => '${ApiService.baseUrl}/places';
 
   static Future<List<PetFriendlyPlace>> fetchPlaces() async {
     try {
       final response = await http
           .get(Uri.parse(_url))
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
