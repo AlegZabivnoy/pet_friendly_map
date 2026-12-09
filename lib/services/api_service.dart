@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://pet-friendly-map.vercel.app/api';
+  static const String baseUrl = String.fromEnvironment('API_URL', defaultValue: 'https://pet-friendly-map.vercel.app/api',);
 
   static Future<Map<String, dynamic>> register({
     required String name,
