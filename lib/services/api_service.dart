@@ -17,7 +17,7 @@ class ApiService {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'name': name,
-          'nickname': nickname.isEmpty ? '@user' : nickname,
+          'nickname': nickname.trim(),
           'email': email,
           'password': password,
         }),
