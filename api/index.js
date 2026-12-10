@@ -25,15 +25,25 @@ function authenticateToken(req, res, next) {
 
 app.post('/api/auth/register', async (req, res) => {
     const { name, nickname, email, password } = req.body;
+    const nick = nickname && nickname.trim() !== '' && nickname !== '@user'
+    ? nickname.trim()
+        : null;
 
     if (!name || !email || !password) {
         return res.status(400).json({ error: 'Заполните все обязательные поля' });
     }
 
     try {
-        const userCheck = await pool.query('SELECT id FROM users WHERE email = $1 OR nickname = $2', [email, nickname]);
-        if (userCheck.rows.length > 0) {
-            return res.status(400).json({ error: 'Пользователь с таким email или никнеймом уже существует' });
+        const emailCheck = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+        if (emailCheck.rows.length > 0) {
+            return res.status(400).json ({error: 'Пользователь с таким email уже существует' });
+        }
+
+        if(nick) {
+            const nickCheck = await pool.query('SELECT id FROM users WHERE nickname = $1',[nick]);
+            if (nickCheck.rows.length > 0) {
+                return res.status(400).json({ error: 'Этот никнейм уже занят' });
+            }
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -41,7 +51,7 @@ app.post('/api/auth/register', async (req, res) => {
 
         const newUser = await pool.query(
             'INSERT INTO users (name, nickname, email, password_hash) VALUES ($1, $2, $3, $4) RETURNING id, name, nickname, email',
-            [name, nickname || '@user', email, passwordHash]
+            [name, nick, email, passwordHash]
         );
 
         const user = newUser.rows[0];
@@ -89,7 +99,7 @@ app.post('/api/auth/login', async (req, res) => {
 app.get('/api/user/profile', authenticateToken, async (req, res) => {
     try {
         const userRes = await pool.query('SELECT id, name, nickname, email FROM users WHERE id = $1', [req.user.id]);
-        const petsRes = await pool.query('SELECT id, name, image_path FROM pets WHERE user_id = $1 ORDER BY id DESC', [req.user.id]);
+        const petsRes = await pool.query('SELECT id, name, image_path, size FROM pets WHERE user_id = $1 ORDER BY id DESC', [req.user.id]);
 
         if (userRes.rows.length === 0) {
             return res.status(404).json({ error: 'Пользователь не найден' });
@@ -106,11 +116,17 @@ app.get('/api/user/profile', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/pets', authenticateToken, async (req, res) => {
-    const { name, imagePath } = req.body;
+    const { name, imagePath, size } = req.body;
+    const petSize = ['small', 'medium', 'large'].includes(size) ? size : 'medium';
+
+    if(!name || name.trim() === '') {
+        return res.status(400).json({ error: 'Укажите имя питомца '});
+    }
+
     try {
         const newPet = await pool.query(
-            'INSERT INTO pets (user_id, name, image_path) VALUES ($1, $2, $3) RETURNING id, name, image_path',
-            [req.user.id, name, imagePath]
+            'INSERT INTO pets (user_id, name, image_path, size) VALUES ($1, $2, $3, $4) RETURNING id, name, image_path',
+            [req.user.id, name.trim(), imagePath, petSize]
         );
         res.status(201).json(newPet.rows[0]);
     } catch (err) {
